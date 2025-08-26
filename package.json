@@ -1,0 +1,20 @@
+{
+  "name": "keylime-contest-platform",
+  "version": "1.0.0",
+  "description": "Keylime Web3 contest platform with PayKings payment processing",
+  "main": "index.js",
+  "scripts": {
+    "dev": "netlify dev",
+    "build": "echo 'Build completed - static files ready'",
+    "zip": "zip -r keylime_acceptjs_live.zip ."
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "netlify-cli": "^17.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

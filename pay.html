@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - Keylime Contest</title>
+    <script type="text/javascript" src="https://js.authorize.net/v3/AcceptUI.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .payment-container {
+            background: white;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #555;
+            font-weight: bold;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        input[type="text"]:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        .card-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+        .pay-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            width: 100%;
+            margin-top: 1rem;
+        }
+        .pay-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        }
+        .contest-info {
+            background: #f8f9ff;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 2rem;
+            border-left: 4px solid #667eea;
+        }
+        .loading {
+            text-align: center;
+            padding: 1rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="payment-container">
+        <div class="header">
+            <h1>🍋 Contest Payment</h1>
+        </div>
+
+        <div class="contest-info">
+            <h3>Contest Details</h3>
+            <div id="contestDetails">Loading...</div>
+        </div>
+
+        <form id="paymentForm">
+            <div class="form-group">
+                <label for="cardNumber">Card Number</label>
+                <input type="text" data-acceptjs="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" />
+            </div>
+            
+            <div class="form-group">
+                <label>Expiration & Security</label>
+                <div class="card-row">
+                    <input type="text" data-acceptjs="expMonth" placeholder="MM" maxlength="2" />
+                    <input type="text" data-acceptjs="expYear" placeholder="YY" maxlength="2" />
+                    <input type="text" data-acceptjs="cardCode" placeholder="CVV" maxlength="4" />
+                </div>
+            </div>
+
+            <button type="submit" class="pay-button">Pay Now</button>
+        </form>
+
+        <div id="loading" class="loading" style="display: none;">
+            Processing payment...
+        </div>
+    </div>
+
+    <script>
+        const authData = {
+            clientKey: "7twxE33g2rYn89NQ3kANVzTu73taScJ8q7JVPcAWM968gzXfPww5g9w939Kntv8a",
+            apiLoginID: "2yG7n4bMN"
+        };
+
+        // Get contest info from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const contestId = urlParams.get('contest');
+        const fee = urlParams.get('fee');
+
+        // Display contest info
+        document.getElementById('contestDetails').innerHTML = `
+            <p><strong>Contest ID:</strong> ${contestId}</p>
+            <p><strong>Entry Fee:</strong> $${fee}</p>
+        `;
+
+        document.getElementById("paymentForm").addEventListener("submit", function(e){
+            e.preventDefault();
+            document.getElementById('loading').style.display = 'block';
+            Accept.dispatchData({authData}, responseHandler);
+        });
+
+        function responseHandler(response){
+            document.getElementById('loading').style.display = 'none';
+            
+            if(response.messages.resultCode === "Error"){
+                alert("Payment Error: " + response.messages.message[0].text);
+            } else {
+                fetch("/.netlify/functions/paykings-charge", {
+                    method: "POST",
+                    headers: {"Content-Type":"application/json"},
+                    body: JSON.stringify({
+                        opaqueData: response.opaqueData,
+                        amount: parseFloat(fee),
+                        contestId: contestId
+                    })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    console.log('Payment response:', data);
+                    alert('Payment successful! You have entered the contest.');
+                    window.location.href = 'index.html';
+                })
+                .catch(error => {
+                    console.error('Payment error:', error);
+                    alert('Payment processing failed. Please try again.');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
